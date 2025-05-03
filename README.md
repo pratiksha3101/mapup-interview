@@ -47,6 +47,18 @@ curl -X POST http://localhost:8080/locations \
   }'
 ```
 
+```bash
+curl -X POST http://localhost:8080/locations \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Isha Foundation Bhojanalaya",
+    "address": "Isha Foundation",
+    "latitude": 10.963030357823524,
+    "longitude": 76.74245762083767,
+    "category": "restaurant"
+  }'
+```
+
 #### Example 3: Somers Point
 
 ```bash
@@ -136,7 +148,7 @@ curl -X POST https://api-mapup.onrender.com/search \
 
 Requires API Key via `x-api-key` header.
 
-#### Example 1: 
+#### Example 1:
 
 ```bash
 curl -X POST http://localhost:8080/trip-cost/11 \
@@ -148,7 +160,7 @@ curl -X POST http://localhost:8080/trip-cost/11 \
   }'
 ```
 
-#### Example 2: 
+#### Example 2:
 
 ```bash
 curl -X POST https://api-mapup.onrender.com/trip-cost/11 \
@@ -159,3 +171,4 @@ curl -X POST https://api-mapup.onrender.com/trip-cost/11 \
     "longitude": 77.43327011338474
   }'
 ```
+

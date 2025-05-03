@@ -44,8 +44,16 @@ func GetTripCost(c *gin.Context) {
 	}
 
 	if err := c.ShouldBindJSON(&body); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
+		c.JSON(http.StatusInternalServerError, gin.H{
 			"error":   err.Error(),
+			"time_ns": utils.CalculateTimeTaken(start),
+		})
+		return
+	}
+
+	if body.Latitude == 0 || body.Longitude == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":   "Invalid latitude or longitude",
 			"time_ns": utils.CalculateTimeTaken(start),
 		})
 		return
@@ -152,13 +160,16 @@ func extractCosts(apiResp []byte) (fuelCost, tollCost, totalCost float64, err er
 		return 0, 0, 0, errors.New("costs not found in route")
 	}
 
-	if fuel, ok := costs["fuel"].(float64); ok {
-		fuelCost = fuel
-	}
+	fuel, _ := costs["fuel"].(float64)
+	tag, _ := costs["tag"].(float64)
+	cash, _ := costs["cash"].(float64)
+
+	fuelCost = fuel
+
 	// Extract toll cost - prefer tag cost if available (FasTag is commonly used in India)
-	if tag, ok := costs["tag"].(float64); ok {
+	if tag > 0 {
 		tollCost = tag
-	} else if cash, ok := costs["cash"].(float64); ok {
+	} else {
 		tollCost = cash
 	}
 

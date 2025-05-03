@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"github.com/gin-gonic/gin"
 	"mapup-interview/internal/config"
 	"mapup-interview/internal/models"
@@ -24,6 +25,25 @@ func AddLocation(c *gin.Context) {
 		return
 	}
 
+	// validate the location input fields
+	if err := validateLocationInput(loc); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":   err.Error(),
+			"time_ns": utils.CalculateTimeTaken(start),
+		})
+		return
+	}
+
+	// check whether the location already exists with the provided coordinates
+	var existing *models.Location
+	if err := config.DB.Where("latitude = ? AND longitude = ?", loc.Latitude, loc.Longitude).First(&existing).Error; err == nil {
+		c.JSON(http.StatusConflict, gin.H{
+			"error":   "Location with same coordinates already exists",
+			"time_ns": utils.CalculateTimeTaken(start),
+		})
+		return
+	}
+
 	if err := config.DB.Create(&loc).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error":   "Failed to create location: " + err.Error(),
@@ -33,6 +53,14 @@ func AddLocation(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"id": loc.ID, "time_ns": utils.CalculateTimeTaken(start)})
+}
+
+func validateLocationInput(loc *models.Location) error {
+	if loc == nil || loc.Name == "" || loc.Address == "" || loc.Category == "" || loc.Latitude == 0 || loc.Longitude == 0 {
+		return errors.New("all fields (name, address, category, latitude, longitude) are required")
+	}
+
+	return nil
 }
 
 // GetLocationsByCategory handles fetching locations by category
@@ -58,25 +86,42 @@ func GetLocationsByCategory(c *gin.Context) {
 		return
 	}
 
+	if len(locations) == 0 {
+		c.JSON(http.StatusOK, gin.H{
+			"message":   "No locations found in this category",
+			"locations": []interface{}{},
+			"time_ns":   utils.CalculateTimeTaken(start),
+		})
+		return
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"locations": locations,
 		"time_ns":   utils.CalculateTimeTaken(start),
 	})
 }
 
+type SearchReqBody struct {
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+	Category  string  `json:"category"`
+	RadiusKm  float64 `json:"radius_km"`
+}
+
 // SearchNearby handles searching for nearby locations within a radius
 func SearchNearby(c *gin.Context) {
 	start := time.Now()
 
-	type ReqBody struct {
-		Latitude  float64 `json:"latitude"`
-		Longitude float64 `json:"longitude"`
-		Category  string  `json:"category"`
-		RadiusKm  float64 `json:"radius_km"`
+	var req *SearchReqBody
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":   err.Error(),
+			"time_ns": utils.CalculateTimeTaken(start),
+		})
+		return
 	}
 
-	var req *ReqBody
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := validateSearchInput(req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error":   err.Error(),
 			"time_ns": utils.CalculateTimeTaken(start),
@@ -133,6 +178,18 @@ func SearchNearby(c *gin.Context) {
 		"locations": results,
 		"time_ns":   utils.CalculateTimeTaken(start),
 	})
+}
+
+func validateSearchInput(req *SearchReqBody) error {
+	if req == nil || req.Category == "" || req.Latitude == 0 || req.Longitude == 0 || req.RadiusKm == 0 {
+		return errors.New("all fields (category, latitude, longitude, radius) are required")
+	}
+
+	if req.RadiusKm < 0 {
+		return errors.New("radius should be greater than 0")
+	}
+
+	return nil
 }
 
 // calculateDistance calculates the distance between two points using the Haversine formula
