@@ -171,4 +171,3 @@ curl -X POST https://api-mapup.onrender.com/trip-cost/11 \
     "longitude": 77.43327011338474
   }'
 ```
-

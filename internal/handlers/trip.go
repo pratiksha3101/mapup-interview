@@ -51,7 +51,8 @@ func GetTripCost(c *gin.Context) {
 		return
 	}
 
-	if body.Latitude == 0 || body.Longitude == 0 {
+	if body.Latitude < -90 || body.Latitude > 90 ||
+		body.Longitude < -180 || body.Longitude > 180 {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error":   "Invalid latitude or longitude",
 			"time_ns": utils.CalculateTimeTaken(start),

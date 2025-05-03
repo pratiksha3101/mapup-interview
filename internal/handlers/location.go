@@ -56,8 +56,16 @@ func AddLocation(c *gin.Context) {
 }
 
 func validateLocationInput(loc *models.Location) error {
-	if loc == nil || loc.Name == "" || loc.Address == "" || loc.Category == "" || loc.Latitude == 0 || loc.Longitude == 0 {
+	if loc == nil || loc.Name == "" || loc.Address == "" || loc.Category == "" {
 		return errors.New("all fields (name, address, category, latitude, longitude) are required")
+	}
+
+	if loc.Latitude < -90 || loc.Latitude > 90 {
+		return errors.New("latitude must be between -90 and 90")
+	}
+
+	if loc.Longitude < -180 || loc.Longitude > 180 {
+		return errors.New("longitude must be between -180 and 180")
 	}
 
 	return nil
@@ -181,8 +189,16 @@ func SearchNearby(c *gin.Context) {
 }
 
 func validateSearchInput(req *SearchReqBody) error {
-	if req == nil || req.Category == "" || req.Latitude == 0 || req.Longitude == 0 || req.RadiusKm == 0 {
+	if req == nil || req.Category == "" || req.RadiusKm == 0 {
 		return errors.New("all fields (category, latitude, longitude, radius) are required")
+	}
+
+	if req.Latitude < -90 || req.Latitude > 90 {
+		return errors.New("latitude must be between -90 and 90")
+	}
+
+	if req.Longitude < -180 || req.Longitude > 180 {
+		return errors.New("longitude must be between -180 and 180")
 	}
 
 	if req.RadiusKm < 0 {
