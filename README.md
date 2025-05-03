@@ -25,7 +25,7 @@ Use the following cURL commands to add various locations.
 curl -X POST https://api-mapup.onrender.com/locations \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "Devprayag temple",
+    "name": "Devprayag cafe",
     "address": "Devprayag",
     "latitude": 30.146110518509747,
     "longitude": 78.59853034869136,
